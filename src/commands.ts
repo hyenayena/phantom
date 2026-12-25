@@ -20,15 +20,15 @@ const subcommands: Subcommand[] = [
 	{
 		name: 'list',
 		aliases: ['ls'],
-		usage: 'phantom list [<project> | <file>]',
+		usage: 'phantom list [<project|file>]',
 		description: 'List the notes of every project, of one, or of a file or folder',
-		args: [{name: 'where', description: 'A project, <project>/<path>, or an absolute path', optional: true}],
+		args: [{name: 'project|file', description: 'A project, <project>/<path>, or an absolute path', optional: true}],
 		agent: 'safe',
 	},
 	{name: 'show', usage: 'phantom show <id>…', description: 'Show notes in full, with the line they were written for', args: [{...ID, repeatable: true}], agent: 'safe'},
 	{
 		name: 'add',
-		usage: 'phantom add <file>:<line> <text>',
+		usage: 'phantom add <file:line> <text>',
 		description: 'Leave a note over a line; the file is not changed',
 		args: [{name: 'file:line', description: '<project>/<path> or an absolute path, and the line number'}, TEXT],
 		agent: 'safe',
@@ -118,7 +118,7 @@ export function createPhantomCommand(deps: PhantomDeps): Command {
 					return ctx.showHelp ? ctx.showHelp() : ctx.print(USAGE);
 				case 'list':
 				case 'ls':
-					if (rest.length > 1) throw commandError('usage', 'Usage: phantom list [<project> | <file>]');
+					if (rest.length > 1) throw commandError('usage', 'Usage: phantom list [<project|file>]');
 					return printStyled(ctx, await list(ctx, rest[0]));
 				case 'show': {
 					if (rest.length === 0) throw commandError('usage', 'Usage: phantom show <id>…');
@@ -128,7 +128,7 @@ export function createPhantomCommand(deps: PhantomDeps): Command {
 				}
 				case 'add': {
 					const m = /^(.+):([1-9][0-9]{0,8})$/.exec(rest[0] ?? '');
-					if (!m || rest.length < 2) throw commandError('usage', 'Usage: phantom add <file>:<line> <text>');
+					if (!m || rest.length < 2) throw commandError('usage', 'Usage: phantom add <file:line> <text>');
 					const file = await absolute(m[1] as string);
 					const place = await notes.placeOf(file);
 					if (place) await checkWritable(ctx, place.file, place.project);

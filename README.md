@@ -16,7 +16,7 @@ Phantom comments: notes a model leaves on lines of project code. They are shown 
 |---|---|---|
 | `phantom list [<project\|file>]` | safe | The notes, with their files and lines |
 | `phantom show <id>` | safe | One note in full |
-| `phantom add <file>:<line> <text>` | safe | Leaves a note over a line |
+| `phantom add <file:line> <text>` | safe | Leaves a note over a line |
 | `phantom edit <id> <text>` | safe | Changes the text of a note |
 | `phantom rm <id>` | confirm | Deletes a note |
 
