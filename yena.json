@@ -1,0 +1,23 @@
+{
+	"name": "phantom",
+	"version": "0.1.0",
+	"category": "dev",
+	"description": "Phantom comments: the assistant's own notes on lines of code, shown to it when it reads a file and never written into the file",
+	"runtime": "node",
+	"entry": "src/index.ts",
+	"export": {"deny": ["lock"]},
+	"dependencies": {
+		"core": {
+			"source": "core",
+			"version": "^0.23.0"
+		},
+		"project": {
+			"source": "project",
+			"version": "^0.4.9"
+		},
+		"rules": {
+			"source": "rules",
+			"version": "^0.2.0"
+		}
+	}
+}
