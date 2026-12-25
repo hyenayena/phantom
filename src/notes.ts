@@ -20,8 +20,8 @@ export type NotesDeps = {
 	now?: () => Date;
 };
 
-/** What an accepted write did: the text now in the file, and what it took the place of (an edit). */
-export type Written = {text: string; taken: readonly Taken[]; old?: string; original?: string; by?: string};
+/** What an accepted write did: the text now in the file, what it took the place of (an edit), and the line it starts on when known. */
+export type Written = {text: string; taken: readonly Taken[]; old?: string; original?: string; at?: number; by?: string};
 export type Saved = {id: string; line: number};
 
 export type NoteInfo = {project: string; paths: string[]; id: string; text: string; at: string; by?: string; lastLine?: number; anchor: string};
@@ -83,11 +83,25 @@ const lineOfOffset = (text: string, offset: number): number => {
 	return n;
 };
 
+const offsetOfLine = (text: string, line: number): number => {
+	let at = 0;
+	for (let n = 0; n < line; n++) {
+		at = text.indexOf('\n', at) + 1;
+		if (at === 0) return -1;
+	}
+	return at;
+};
+
 // Where the written text starts in the file as it is now.
 function startOf(file: string, w: Written): number | undefined {
 	if (w.old === undefined) return 0;
 	const text = w.text.replace(/\r\n/g, '\n');
 	const old = w.old.replace(/\r\n/g, '\n');
+	if (w.at !== undefined && w.at >= 1) {
+		const from = offsetOfLine(file, w.at - 1);
+		const hit = from < 0 ? -1 : file.indexOf(text, from);
+		if (hit >= 0 && lineOfOffset(file, hit) === w.at - 1) return w.at - 1;
+	}
 	const from = w.original === undefined || old === '' ? -1 : w.original.replace(/\r\n/g, '\n').indexOf(old);
 	if (from >= 0 && file.startsWith(text, from)) return lineOfOffset(file, from);
 	const at = text === '' ? -1 : file.indexOf(text);

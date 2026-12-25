@@ -30,6 +30,15 @@ test('a note written with a file is not on disk and is shown on its own row, wit
 	assert.equal(shown?.split('\n').length, CODE.split('\n').length);
 });
 
+test('a line said by the provider decides between equal texts, and a wrong one does not', async () => {
+	const w = await world();
+	const file = await w.write(A, 'x();\ny();\nx();\nz();\n');
+	const taken = [{text: 'the second', line: 0}];
+	assert.deepEqual(await w.notes.place(file, {text: 'x();', old: 'w();', taken, at: 3}), [{id: 'k1', line: 3}]);
+	assert.deepEqual(await w.notes.place(file, {text: 'z();', old: 'w();', taken, at: 2}), [{id: 'k2', line: 4}]);
+	assert.deepEqual(await w.notes.place(file, {text: 'z();', old: 'w();', taken, at: 40}), [{id: 'k3', line: 4}]);
+});
+
 test('an edit places its notes, also behind its last line and in a repeated text', async () => {
 	const w = await world();
 	const file = await w.write(A, `x();\ny();\n${CODE}x();\nz();\n`);

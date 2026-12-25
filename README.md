@@ -31,7 +31,7 @@ An assistant sees notes only of files the rules files let it read, and changes n
 
 ## For chat providers
 
-`src/public.ts`: `phantomNotes(moduleDataDir, log)` gives `view` (put notes into text that was read), `take` (take them out of text about to be written) and `place` (save them once it was written); `PHANTOM_HINT` is what the model is told. A provider must apply its rules before calling them. `claude` uses it; `grok` and `gemini` do not yet.
+`src/public.ts`: `phantomNotes(moduleDataDir, log)` gives `view` (put notes into text that was read), `take` (take them out of text about to be written) and `place` (save them once it was written); `phantomHint(names)` is what the model is told, with the names of its tools (`PHANTOM_HINT`: those of Claude Code). A provider must apply its rules before calling them. `claude` and `grok` use it; `gemini` does not yet.
 
 ## Development
 
