@@ -196,7 +196,7 @@ export function createNotes(deps: NotesDeps): PhantomNotes {
 				const i = line - (startLine - 1);
 				// The part shown may be cut or older than the file: a note goes only over the line it stands on.
 				if (i < 0 || i >= rows.length || (rows[i] as string).trim() !== (lines[line] as string).trim()) continue;
-				const text = row(place.rel, indentOf(lines[line] as string), {id: note.id, text: note.text, changed: (lines[line] as string).trim() !== note.anchor.text});
+				const text = row(place.rel, indentOf(lines[line] as string), {id: note.id, text: note.text, line: line + 1, changed: (lines[line] as string).trim() !== note.anchor.text});
 				const side = note.below ? below : above;
 				side.set(i, [...(side.get(i) ?? []), text]);
 			}

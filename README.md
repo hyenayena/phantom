@@ -4,11 +4,11 @@ Phantom comments: notes a model leaves on lines of project code. They are shown 
 
 ```
 41  async function refresh() {
-      // 👻 k3: lock first, or two chats overwrite the token
+      // 👻 k3 (line 42): lock first, or two chats overwrite the token
 42    await lock();
 ```
 
-`grep`, `cat`, git, tests and people see the file without them. Line numbers stay those of the file.
+`grep`, `cat`, git, tests and people see the file without them. Line numbers stay those of the file; a row has none of its own and names the line it is about.
 
 ## Commands
 

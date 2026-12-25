@@ -18,7 +18,7 @@ export function phantomNotes(moduleDataDir: string, log?: Logger): PhantomNotes 
 
 /** What a model is told about phantom comments, whichever provider runs it. */
 export const PHANTOM_HINT = [
-	'Phantom comments are your own notes on lines of project code. They are shown when you read a file, on a row of their own over the line they are about ("// \u{1F47B} k3: text", without a line number), and they are never in the file: Bash, Grep, git and people do not see them.',
+	'Phantom comments are your own notes on lines of project code. They are shown when you read a file, on a row of their own over the line they are about ("// \u{1F47B} k3 (line 42): text", where 42 is the line it is about; the row has no number of its own), and they are never in the file: Bash, Grep, git and people do not see them.',
 	'To leave one, write a row "// \u{1F47B} text" (with the comment sign of the language) over the line in an Edit or Write: it is saved and taken out before the file is written. Never write one with Bash: that puts it on disk.',
 	'Put there what only you need later: why this way, what was tried, what depends on it. An ordinary comment stays for what a person reading the code needs (a public API, a safety reason, a linter directive).',
 	'Leave phantom rows out of old_string: they are not in the file, so the edit would not match.',

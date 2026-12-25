@@ -1,7 +1,8 @@
 import path from 'node:path';
 
 // How a phantom comment looks in the text the model reads and writes: the file's own comment sign, the mark, and
-// for a saved note its id ("// <mark> k3: the text").
+// for a saved note its id and line ("// <mark> k3 (line 42): the text"). The number is said in the row because the row
+// itself has none and a model may take it for the end of the line before.
 
 export const MARK = '\u{1F47B}';
 export const TEXT_MAX = 2000;
@@ -47,13 +48,14 @@ const CONTROL = new RegExp('[\\u0000-\\u001f\\u007f-\\u009f\\u2028\\u2029]+', 'g
 export const cleanText = (text: string): string => text.replace(CONTROL, ' ').replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX);
 
 const CUT = (id: string): string => ` [cut; phantom show ${id}]`;
-const CHANGED = ' (code changed since)';
+const CHANGED = ', code changed since';
 
-export type Shown = {id: string; text: string; changed: boolean};
+/** `line` counts from 1. */
+export type Shown = {id: string; text: string; line: number; changed: boolean};
 
 export function row(file: string, indent: string, note: Shown): string {
 	const text = note.text.length > SHOWN_MAX ? note.text.slice(0, SHOWN_MAX - 1).trimEnd() + CUT(note.id) : note.text;
-	return bare(file, indent, `${note.id}${note.changed ? CHANGED : ''}: ${text}`);
+	return bare(file, indent, `${note.id} (line ${note.line}${note.changed ? CHANGED : ''}): ${text}`);
 }
 
 export function bare(file: string, indent: string, text: string): string {
@@ -75,7 +77,7 @@ export type Split = {text: string; taken: Taken[]; problem?: string};
 const FULL = new RegExp(`^\\s*(\\{?/\\*+|<!--|//+!?|#+|--|;+|%+|\\*|"|'|REM\\b)?\\s*${MARK}\\uFE0F?\\s*(.*)$`, 'su');
 // After code only behind a comment sign, and with no quote after it: the mark may be part of a string.
 const TRAILING = new RegExp(`^(.*\\S)\\s+(/\\*+|<!--|//+|#+|--|;+|%+)\\s*${MARK}\\uFE0F?\\s*([^"'\`]*)$`, 'su');
-const ID = /^(k[1-9][0-9]{0,8})(?: \(code changed since\))?:\s*(.*)$/;
+const ID = /^(k[1-9][0-9]{0,8})(?: \((?:line [0-9]+)?(?:, )?(?:code changed since)?\))?:\s*(.*)$/;
 
 const closing = (open: string | undefined): string | undefined => (open === undefined ? undefined : open.includes('/*') ? '*/' : open === '<!--' ? '-->' : undefined);
 

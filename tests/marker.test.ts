@@ -37,10 +37,11 @@ test('the mark in a string, and lines the file has already, stay', () => {
 });
 
 test('a shown row comes back as the note it is; a cut one keeps the saved text', () => {
-	const shown = row('a.ts', '\t', {id: 'k3', text: 'short', changed: true});
-	assert.equal(shown, `\t// ${M} k3 (code changed since): short`);
+	const shown = row('a.ts', '\t', {id: 'k3', text: 'short', line: 43, changed: true});
+	assert.equal(shown, `\t// ${M} k3 (line 43, code changed since): short`);
 	assert.deepEqual(split(`${shown}\ncode`).taken, [{id: 'k3', text: 'short', line: 0}]);
-	const cut = row('a.css', '', {id: 'k4', text: 'x'.repeat(SHOWN_MAX + 1), changed: false});
+	for (const form of ['k3', 'k3 (line 43)', 'k3 (code changed since)']) assert.deepEqual(split(`// ${M} ${form}: short\ncode`).taken, [{id: 'k3', text: 'short', line: 0}]);
+	const cut = row('a.css', '', {id: 'k4', text: 'x'.repeat(SHOWN_MAX + 1), line: 2, changed: false});
 	assert.deepEqual(split(`${cut}\ncode`).taken, [{id: 'k4', line: 0}]);
 	assert.deepEqual(split(`a\r${shown}\nb`), {text: 'a\nb', taken: [{id: 'k3', text: 'short', line: 1}]});
 });

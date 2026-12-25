@@ -26,7 +26,7 @@ test('a note written with a file is not on disk and is shown on its own row, wit
 	assert.deepEqual(saved, [{id: 'k1', line: 2}]);
 	assert.equal(await readFile(file, 'utf8'), CODE);
 	const shown = await view(w, file);
-	assert.equal(shown, `function f() {\r\t// ${M} k1: two chats\n\tawait lock();\n\treturn load();\n}\n`);
+	assert.equal(shown, `function f() {\r\t// ${M} k1 (line 2): two chats\n\tawait lock();\n\treturn load();\n}\n`);
 	assert.equal(shown?.split('\n').length, CODE.split('\n').length);
 });
 
@@ -35,7 +35,7 @@ test('an edit places its notes, also behind its last line and in a repeated text
 	const file = await w.write(A, `x();\ny();\n${CODE}x();\nz();\n`);
 	assert.deepEqual(await save(w, file, `x();\n// ${M} about z`, 'x();\nz();'.slice(0, 4)), [{id: 'k1', line: 2}]);
 	assert.deepEqual(await save(w, file, `\t// ${M} result\n\treturn cached();`, '\treturn load();'), [{id: 'k2', line: 5}]);
-	assert.match((await view(w, file)) ?? '', new RegExp(`lock\\(\\);\\r\\t// ${M} k2: result\\n\\treturn cached`, 'u'));
+	assert.match((await view(w, file)) ?? '', new RegExp(`lock\\(\\);\\r\\t// ${M} k2 \\(line 5\\): result\\n\\treturn cached`, 'u'));
 });
 
 test('a part of a file shows only its own notes, on the right lines', async () => {
@@ -43,7 +43,7 @@ test('a part of a file shows only its own notes, on the right lines', async () =
 	const file = await w.write(A, CODE);
 	await w.notes.add(file, 2, 'lock');
 	await w.notes.add(file, 3, 'load');
-	assert.equal(await w.notes.view(file, '\treturn load();\n}', 3), `\t// ${M} k2: load\r\treturn load();\n}`);
+	assert.equal(await w.notes.view(file, '\treturn load();\n}', 3), `\t// ${M} k2 (line 3): load\r\treturn load();\n}`);
 	assert.equal(await w.notes.view(file, '}', 4), undefined);
 	assert.equal(await w.notes.view(file, 'not the line of the file', 2), undefined);
 });
@@ -52,7 +52,7 @@ test('a note at the end of a file stands under the last line', async () => {
 	const w = await world();
 	const file = await w.write(A, '');
 	await save(w, file, `a();\n// ${M} more to come\n`);
-	assert.equal(await view(w, file), `a();\r// ${M} k1: more to come\n`);
+	assert.equal(await view(w, file), `a();\r// ${M} k1 (line 1): more to come\n`);
 });
 
 test('changes from outside: the line moves, changes, goes and comes back', async () => {
@@ -60,13 +60,13 @@ test('changes from outside: the line moves, changes, goes and comes back', async
 	const file = await w.write(A, CODE);
 	await w.notes.add(file, 2, 'why');
 	await writeFile(file, `// top\n${CODE}`);
-	assert.match((await view(w, file)) ?? '', /k1: why\n\tawait lock/);
+	assert.match((await view(w, file)) ?? '', /k1 \(line \d+\): why\n\tawait lock/);
 	await writeFile(file, CODE.replace('lock()', 'lock(key)'));
-	assert.match((await view(w, file)) ?? '', /k1 \(code changed since\): why\n\tawait lock\(key\)/);
+	assert.match((await view(w, file)) ?? '', /k1 \(line \d+, code changed since\): why\n\tawait lock\(key\)/);
 	await writeFile(file, CODE.replace('\tawait lock();\n', ''));
 	assert.equal((await view(w, file))?.split('\r')[0], `// ${M} 1 note lost their place in this file: k1 (phantom show <id>)`.replace('their', 'its'));
 	await writeFile(file, CODE);
-	assert.match((await w.again().view(file, CODE, 1)) ?? '', /k1: why\n\tawait lock/);
+	assert.match((await w.again().view(file, CODE, 1)) ?? '', /k1 \(line \d+\): why\n\tawait lock/);
 });
 
 test('a note left out of a rewrite stays; one written back with its id moves and changes', async () => {
@@ -74,9 +74,9 @@ test('a note left out of a rewrite stays; one written back with its id moves and
 	const file = await w.write(A, CODE);
 	await w.notes.add(file, 2, 'why');
 	assert.deepEqual(await save(w, file, `${CODE}more();\n`), []);
-	assert.match((await view(w, file)) ?? '', /k1: why\n\tawait/);
+	assert.match((await view(w, file)) ?? '', /k1 \(line \d+\): why\n\tawait/);
 	assert.deepEqual(await save(w, file, CODE.replace('\treturn', `\t// ${M} k1: new\n\treturn`)), [{id: 'k1', line: 3}]);
-	assert.match((await view(w, file)) ?? '', /k1: new\n\treturn/);
+	assert.match((await view(w, file)) ?? '', /k1 \(line \d+\): new\n\treturn/);
 	assert.equal((await w.notes.list()).length, 1);
 });
 
@@ -89,7 +89,7 @@ test('a renamed file keeps its notes; a copy and a new file under the old name g
 	const moved = path.join(path.dirname(file), 'b.ts');
 	await rm(copy);
 	await rename(file, moved);
-	assert.match((await view(w, moved)) ?? '', /k1: why/);
+	assert.match((await view(w, moved)) ?? '', /k1 \(line \d+\): why/);
 	await writeFile(file, 'other();\nthings();\n');
 	assert.equal(await view(w, file), undefined);
 });
@@ -98,7 +98,7 @@ test('worktrees and stages share the notes of the project; other places have non
 	const w = await world();
 	const file = await w.write(A, CODE);
 	await w.notes.add(file, 2, 'why');
-	for (const p of ['workplace/web/.yena-worktrees/fix/src/a.ts', 'stage/web-stage-1/src/a.ts']) assert.match((await view(w, await w.write(p, CODE))) ?? '', /k1: why/);
+	for (const p of ['workplace/web/.yena-worktrees/fix/src/a.ts', 'stage/web-stage-1/src/a.ts']) assert.match((await view(w, await w.write(p, CODE))) ?? '', /k1 \(line \d+\): why/);
 	for (const p of ['elsewhere/a.ts', 'workplace/loose.ts']) {
 		const other = await w.write(p, CODE);
 		assert.equal(await view(w, other), undefined);
@@ -144,7 +144,7 @@ test('edit and remove', async () => {
 	const file = await w.write(A, CODE);
 	await w.notes.add(file, 2, 'why');
 	assert.equal((await w.notes.edit('k1', 'better')).text, 'better');
-	assert.match((await view(w, file)) ?? '', /k1: better/);
+	assert.match((await view(w, file)) ?? '', /k1 \(line \d+\): better/);
 	await w.notes.remove('k1');
 	assert.equal(await view(w, file), undefined);
 	await assert.rejects(w.notes.remove('k1'), /No phantom note k1/);
