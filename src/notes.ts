@@ -5,7 +5,7 @@ import type {Logger} from '../../../src/api.js';
 import {anchorOf, type FileRecord, likeness, LOST, type Note, RENAME_MIN, resolve, type Version} from './anchor.js';
 import type {ProjectAccess} from './deps/project.js';
 import {hashLines, toLines} from './lines.js';
-import {noopLog} from './log.js';
+import {noopLog} from './deps/host.js';
 import {bare, cleanText, isProse, MARK, row, type Split, split, type Taken} from './marker.js';
 import {type Place, placeOf} from './places.js';
 import {createStore, type ProjectNotes, type Store} from './store.js';
@@ -41,6 +41,7 @@ export type PhantomNotes = {
 };
 
 async function readLines(file: string): Promise<string[] | undefined> {
+	// quiet: a file that is gone or cannot be read keeps its notes as they are
 	const handle = await open(file, constants.O_RDONLY | constants.O_NONBLOCK).catch(() => undefined);
 	if (!handle) return undefined;
 	try {

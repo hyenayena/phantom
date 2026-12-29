@@ -1,7 +1,7 @@
-import {randomBytes} from 'node:crypto';
-import {mkdir, open, readdir, readFile, rename, stat, unlink, writeFile} from 'node:fs/promises';
+import {mkdir, open, readdir, readFile, stat, unlink} from 'node:fs/promises';
 import path from 'node:path';
 import type {FileRecord} from './anchor.js';
+import {writeFileAtomic} from './deps/host.js';
 import {isProjectName} from './deps/project.js';
 
 export const STORE_VERSION = 1;
@@ -35,17 +35,6 @@ export function parseNotes(text: string): ProjectNotes {
 	return raw as ProjectNotes;
 }
 
-async function writeWhole(file: string, text: string): Promise<void> {
-	const tmp = `${file}.${randomBytes(6).toString('hex')}.tmp`;
-	try {
-		await writeFile(tmp, text, {mode: 0o600, flag: 'wx'});
-		await rename(tmp, file);
-	} catch (err) {
-		await unlink(tmp).catch(() => undefined);
-		throw err;
-	}
-}
-
 // Every chat of every window writes here, some from processes of their own.
 async function withLock<T>(dir: string, fn: () => Promise<T>): Promise<T> {
 	const file = path.join(dir, LOCK);
@@ -59,6 +48,7 @@ async function withLock<T>(dir: string, fn: () => Promise<T>): Promise<T> {
 			if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
 			const age = await stat(file).then(s => Date.now() - s.mtimeMs, () => 0);
 			if (age > LOCK_STALE_MS) {
+				// quiet: another process removed it first
 				await unlink(file).catch(() => undefined);
 				continue;
 			}
@@ -69,6 +59,7 @@ async function withLock<T>(dir: string, fn: () => Promise<T>): Promise<T> {
 	try {
 		return await fn();
 	} finally {
+		// quiet: a stale lock is removed by the next writer
 		await unlink(file).catch(() => undefined);
 	}
 }
@@ -124,11 +115,11 @@ export function createStore(dataDir: string): Store {
 					next ??= last;
 					return `k${next++}`;
 				});
-				if (next !== undefined) await writeWhole(counter, `${JSON.stringify({next})}\n`);
+				if (next !== undefined) await writeFileAtomic(counter, `${JSON.stringify({next})}\n`);
 				if (save) {
 					notes.files = notes.files.filter(f => f.notes.length > 0);
 					await mkdir(dir, {recursive: true, mode: 0o700});
-					await writeWhole(fileOf(project), `${JSON.stringify(notes)}\n`);
+					await writeFileAtomic(fileOf(project), `${JSON.stringify(notes)}\n`);
 				}
 				return result;
 			}),

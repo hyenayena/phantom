@@ -1,10 +1,14 @@
 {
 	"name": "phantom",
-	"version": "0.1.3",
+	"version": "0.1.4",
 	"category": "dev",
 	"description": "Phantom comments: the assistant's own notes on lines of code, shown to it when it reads a file and never written into the file",
+	"deviations": {
+		"skills": "its comments come to the models by themselves, in the files they read"
+	},
 	"runtime": "node",
 	"entry": "src/index.ts",
+	"host": "^0.11.7",
 	"export": {"deny": ["lock"]},
 	"dependencies": {
 		"core": {
